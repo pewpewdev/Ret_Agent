@@ -32,8 +32,9 @@ Retriever    (HuggingFace
 
 ```
 project/
-├── docker-compose.yml
-│
+│── docker-compose.yml
+├── OpenwebUI (Repository Cloned)
+│   └── Dockerfile
 ├── kirag/
 │   ├── Dockerfile
 │   ├── kirag_server.py         # FastAPI wrapper around KiRAG retriever
@@ -62,7 +63,7 @@ project/
 │       ├── kirag_tool.py       # HTTP client for kirag service
 │       └── llm_tool.py         # HTTP client for llm service
 │
-└── data_prep/
+└── data_prep/ (optional)
     ├── app/
     │   └── ingest_pdf.py       # ingests PDFs into ChromaDB
     ├── data/                   # put your PDF books here
@@ -91,13 +92,13 @@ git clone <your-repo-url>
 cd project
 ```
 
-### Step 2 — Add your PDF books
+### Step 2 — Add your PDF books (optional if custom data need to be add )
 
 ```bash
 cp your_books/*.pdf data_prep/data/
 ```
 
-### Step 3 — Ingest PDFs into ChromaDB
+### Step 3 — Ingest PDFs into ChromaDB (optional)
 
 ```bash
 cd data_prep
@@ -107,12 +108,13 @@ docker compose up
 cd ..
 ```
 
-### Step 4 — Export corpus for KiRAG
+### Step 4 — Export corpus for KiRAG 
 
 ```bash
 pip install chromadb
 python data_prep/export_corpus.py
 # produces: kirag/dataset/books_corpus.json
+Follow Kirag repository https://github.com/jyfang6/kirag and download checkpoints and Data
 ```
 
 ### Step 5 — Build KG triples and FAISS index (Colab, one-time)
