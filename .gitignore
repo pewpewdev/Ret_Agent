@@ -1,0 +1,31 @@
+# Environment
+.env
+
+# KiRAG checkpoints and model files
+kirag/checkpoint/
+
+# KG corpus and FAISS outputs
+kirag/dataset/books_corpus.json
+kirag/dataset/books_kg/
+
+# ChromaDB store
+data_prep/chroma_db/
+
+# PDF books
+data_prep/data/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.venv/
+venv/
+open-webui/
+
+# Docker
+*.log
+
+# OS
+.DS_Store
+Thumbs.dbopen-webui/

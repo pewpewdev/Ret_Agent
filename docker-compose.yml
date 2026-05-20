@@ -1,0 +1,114 @@
+services:
+
+  # -----------------------------------
+  # KiRAG Retrieval Service
+  # -----------------------------------
+  kirag:
+    build: ./kirag
+    container_name: kirag
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s    # kirag takes time to load models
+    restart: unless-stopped
+    networks:
+      - rag-network
+    # Uncomment for GPU deployment:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # -----------------------------------
+  # LLM Service (HuggingFace Inference API)
+  # -----------------------------------
+  llm-service:
+    build: ./llm-service
+    container_name: llm-service
+    ports:
+      - "8001:8001"
+    environment:
+      - HF_TOKEN=${HF_TOKEN}
+      - HF_MODEL=${HF_MODEL:-mistralai/Mistral-7B-Instruct-v0.3}
+      - MAX_TOKENS=${MAX_TOKENS:-512}
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - rag-network
+
+  # -----------------------------------
+  # Agent Orchestrator
+  # -----------------------------------
+  agent:
+    build: ./agent
+    container_name: agent
+    ports:
+      - "8002:8002"
+    environment:
+      - TOPK_DOCS=${TOPK_DOCS:-5}
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      kirag:
+        condition: service_healthy
+      llm-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - rag-network
+
+  # -----------------------------------
+  # OpenWebUI
+  # -----------------------------------
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: openwebui
+    ports:
+      - "3000:8080"
+    environment:
+      # Point OpenWebUI at the agent as a custom OpenAI-compatible endpoint
+      - OPENAI_API_BASE_URL=http://agent:8002/v1
+      - OPENAI_API_KEY=none           # required field but unused — agent has no auth
+      - WEBUI_AUTH=False
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      agent:
+        condition: service_healthy
+    volumes:
+      - openwebui-data:/app/backend/data
+    restart: unless-stopped
+    networks:
+      - rag-network
+
+# -----------------------------------
+# Networks
+# -----------------------------------
+networks:
+  rag-network:
+    driver: bridge
+
+# -----------------------------------
+# Volumes
+# -----------------------------------
+volumes:
+  openwebui-data:
