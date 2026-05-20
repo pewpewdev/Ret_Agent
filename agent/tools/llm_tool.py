@@ -16,6 +16,7 @@ class LLMResponse(BaseModel):
 async def generate_answer(
     question: str,
     documents: list[DocumentInput],
+    reasoning_chains: list = [],
     max_tokens: int = 512
 ) -> LLMResponse:
     async with httpx.AsyncClient(timeout=60.0) as client:
@@ -24,6 +25,7 @@ async def generate_answer(
             json={
                 "question": question,
                 "documents": [doc.model_dump() for doc in documents],
+                "reasoning_chains": reasoning_chains,
                 "max_tokens": max_tokens
             }
         )
